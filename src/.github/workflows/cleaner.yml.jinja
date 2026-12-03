@@ -5,9 +5,12 @@
 name: Delete PR branch from fork and base repo
 
 on:
-  pull_request_target:
+{% if is_private %}  pull_request:
     types: [closed]
-
+{% else %}  workflow_run:
+    workflows: [pr closed]
+    types: [completed]
+{% endif %}
   # Trigger manual
   workflow_dispatch:
     inputs:
@@ -16,15 +19,15 @@ on:
         required: true
         type: number
 
-jobs:
+{% raw %}jobs:
   delete-branch:
     runs-on: ubuntu-latest
     if: >
       github.repository_owner == 'ingadhoc' &&
       (
-        (github.event_name == 'pull_request_target' && github.event.pull_request.merged == false && github.event.sender.login == 'roboadhoc') ||
+        (github.event_name == 'pull_request' && github.event.pull_request.merged == false && github.event.sender.login == 'roboadhoc') ||
         (github.event_name == 'workflow_dispatch') ||
-        (github.event_name == 'deployment_status' &&  github.event.deployment_status.state == 'success')
+        (github.event_name == 'workflow_run')
       )
     steps:
       - name: Delete branch from base and fork repos
@@ -45,16 +48,30 @@ jobs:
             let repoName = context.repo.repo;
             let pullRequest;
 
-            if (context.eventName === 'workflow_dispatch' || context.eventName === 'deployment_status') {
+            if (context.eventName === 'workflow_dispatch' || context.eventName === 'workflow_run') {
               let prNumber = 0;
               if (context.eventName === 'workflow_dispatch') {
                 prNumber = context.payload.inputs.pull_request_number;
                 core.info(`Manual trigger for PR #${prNumber}`);
               }
 
-              if (context.eventName === 'deployment_status') {
-                prNumber = context.payload.deployment_status.description.split("#")[1].split(" ")[0];
-                core.info(`deployment_status trigger for PR #${prNumber}`);
+              if (context.eventName === 'workflow_run') {
+                // workflow_run does not carry the PR for forks, so find it by head branch and sha.
+                const run = context.payload.workflow_run;
+                const closedPulls = (await github.rest.pulls.list({
+                  owner: repoOwner,
+                  repo: repoName,
+                  state: 'closed',
+                  head: `${run.head_repository.owner.login}:${run.head_branch}`,
+                })).data;
+                const closedPull = closedPulls.find(pr => pr.head.sha === run.head_sha);
+                if (!closedPull) {
+                  core.info(`No closed PR found for ${run.head_sha}. No action needed.`);
+                  core.setOutput('validation_passed', 'false');
+                  return;
+                }
+                prNumber = closedPull.number;
+                core.info(`workflow_run trigger for PR #${prNumber}`);
               }
 
               // Fetch the PR data using the number
@@ -91,7 +108,7 @@ jobs:
                 return;
               }
 
-            } else if (['pull_request', 'pull_request_target'].includes(context.eventName)) {
+            } else if (context.eventName === 'pull_request') {
               pullRequest = context.payload.pull_request;
             } else {
               core.setOutput('validation_passed', 'false');
@@ -174,3 +191,4 @@ jobs:
                 core.setFailed(`Error deleting branch '${baseBranchName}' from fork repo: ${error.message}`);
               }
             }
+{% endraw -%}
