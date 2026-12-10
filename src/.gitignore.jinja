@@ -6,6 +6,7 @@
 __pycache__/
 *.py[cod]
 
+{% if repo_type == 'odoo' -%}
 # C extensions
 *.so
 
@@ -64,6 +65,13 @@ docs/_build/
 # Vscode
 .vscode/
 
+{% else -%}
+# Ensure we never commit pgdumps
+*.dump
+*.pg
+*.pg.gpg
+
+{% endif -%}
 ### macOS ###
 # General
 .DS_Store
@@ -96,3 +104,10 @@ Temporary Items
 ### macOS Patch ###
 # iCloud generated files
 *.icloud
+{%- if gitignore_extra %}
+
+# Specific to this repository (do not modify this directly, use copier update)
+{%- for line in gitignore_extra %}
+{{ line }}
+{%- endfor %}
+{%- endif %}

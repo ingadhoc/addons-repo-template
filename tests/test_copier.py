@@ -1,9 +1,11 @@
+import shutil
+import subprocess
 from unittest import TestCase
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import yaml
-from copier.main import run_copy
+from copier.main import run_copy, run_update
 
 
 class TemporaryDirectoryCase(TestCase):
@@ -22,6 +24,7 @@ class TemporaryDirectoryCase(TestCase):
 class RenderedTemplateCase(TemporaryDirectoryCase):
     odoo_version = 18.0
     is_private = False
+    extra_answers = {}
 
     @classmethod
     def setUpClass(cls):
@@ -33,6 +36,7 @@ class RenderedTemplateCase(TemporaryDirectoryCase):
             name="My Project",
             description="An awesome project",
             pre_commit_ignore=[],
+            **cls.extra_answers,
         )
         cls.template_path = Path(__file__).parent.parent
         # Initialize the template
@@ -49,6 +53,11 @@ class RenderedTemplateCase(TemporaryDirectoryCase):
 
 
 class TestCopier(RenderedTemplateCase):
+    def test_pre_commit_on_by_default_from_18(self):
+        answers = yaml.safe_load((self.path / ".copier-answers.yml").read_text())
+        self.assertEqual(answers["repo_type"], "odoo")
+        self.assertTrue(answers["pre_commit"])
+
     def test_workflows_are_valid_yaml(self):
         for workflow in (self.path / ".github" / "workflows").glob("*.yml"):
             with self.subTest(workflow=workflow.name):
@@ -89,3 +98,123 @@ class TestCopier20(RenderedTemplateCase):
     def test_copilot_instructions_not_copied(self):
         self.assertFalse((self.path / ".github" / "copilot-instructions.md").exists())
         self.assertFalse((self.path / ".github" / "instructions").exists())
+
+
+class TestCopier16(RenderedTemplateCase):
+    odoo_version = 16.0
+
+    def test_no_pre_commit(self):
+        answers = yaml.safe_load((self.path / ".copier-answers.yml").read_text())
+        self.assertNotIn("pre_commit", answers)
+        workflows = self.path / ".github" / "workflows"
+        self.assertFalse((self.path / ".pre-commit-config.yaml").exists())
+        self.assertFalse((self.path / "pyproject.toml").exists())
+        self.assertFalse((workflows / "pre-commit.yml").exists())
+        self.assertFalse((workflows / "pre-commit-status.yml").exists())
+
+    def test_odoo_files(self):
+        self.assertTrue((self.path / "README.md").is_file())
+        self.assertTrue((self.path / ".github" / "workflows" / "cleaner.yml").is_file())
+
+    def test_copilot_instructions_not_copied(self):
+        self.assertFalse((self.path / ".github" / "copilot-instructions.md").exists())
+
+
+class TestCopierMain(RenderedTemplateCase):
+    is_private = True
+    extra_answers = dict(repo_type="main", gitignore_extra=["node_modules/", ".env"])
+
+    test_workflows_are_valid_yaml = TestCopier.test_workflows_are_valid_yaml
+
+    def test_only_shared_files(self):
+        files = {str(p.relative_to(self.path)) for p in self.path.rglob("*") if p.is_file()}
+        self.assertEqual(files, {
+            ".copier-answers.yml",
+            ".gitignore",
+            ".github/workflows/cleaner.yml",
+            ".github/workflows/push_to_another_repo.yml",
+        })
+
+    def test_mirror_runs_on_every_branch_but_main(self):
+        mirror = yaml.safe_load((self.path / ".github" / "workflows" / "push_to_another_repo.yml").read_text())
+        self.assertEqual(mirror[True]["push"]["branches-ignore"], "main")
+        self.assertEqual(mirror[True]["pull_request"]["branches"], "main")
+
+    def test_gitignore(self):
+        lines = (self.path / ".gitignore").read_text().splitlines()
+        self.assertIn("node_modules/", lines)
+        self.assertIn(".env", lines)
+        self.assertIn("__pycache__/", lines)
+        self.assertNotIn("lib/", lines)
+        self.assertNotIn("*.sql", lines)
+
+
+class TestCopierValidation(TemporaryDirectoryCase):
+    def test_gitignore_extra_must_be_a_list(self):
+        with self.assertRaises(ValueError):
+            run_copy(
+                src_path=str(Path(__file__).parent.parent),
+                dst_path=str(self.path),
+                data=dict(
+                    odoo_version=18.0,
+                    slug="p",
+                    name="P",
+                    description="D",
+                    gitignore_extra="node_modules/",
+                ),
+                vcs_ref="HEAD",
+                defaults=True,
+                unsafe=True,
+                quiet=True,
+            )
+
+
+class TestCopierUpdate(TemporaryDirectoryCase):
+    def git(self, cwd, *args):
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+            cwd=cwd,
+            check=True,
+            capture_output=True,
+        )
+
+    def test_update_keeps_own_files_and_drops_pre_commit(self):
+        # Update needs a clean template repo, so commit a copy of the working tree
+        template = self.path / "template"
+        shutil.copytree(
+            Path(__file__).parent.parent,
+            template,
+            ignore=shutil.ignore_patterns(".git", "__pycache__"),
+        )
+        self.git(template, "init", "-q")
+        self.git(template, "add", "-A")
+        self.git(template, "commit", "-qm", "template")
+        project = self.path / "project"
+        run_copy(
+            src_path=str(template),
+            dst_path=str(project),
+            data=dict(odoo_version=18.0, slug="p", name="P", description="D"),
+            vcs_ref="HEAD",
+            defaults=True,
+            unsafe=True,
+            quiet=True,
+        )
+        workflows = project / ".github" / "workflows"
+        self.assertTrue((workflows / "pre-commit.yml").is_file())
+        self.assertTrue((project / ".pre-commit-config.yaml").is_file())
+        own = workflows / "validate.yml"
+        own.write_text("on: push\n")
+        self.git(project, "init", "-q")
+        self.git(project, "add", "-A")
+        self.git(project, "commit", "-qm", "init")
+        run_update(
+            dst_path=str(project),
+            data=dict(pre_commit=False),
+            defaults=True,
+            unsafe=True,
+            overwrite=True,
+            quiet=True,
+        )
+        self.assertTrue(own.is_file())
+        self.assertFalse((workflows / "pre-commit.yml").exists())
+        self.assertFalse((project / ".pre-commit-config.yaml").exists())

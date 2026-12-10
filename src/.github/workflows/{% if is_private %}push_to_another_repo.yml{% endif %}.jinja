@@ -4,10 +4,16 @@
 
 on:
   push:
+{%- if repo_type == 'main' %}
+    branches-ignore: main
+  pull_request:
+    branches: main
+{%- else %}
     branches: "*.0-*"
   pull_request:
     branches: "*.0"
-
+{%- endif %}
+{% raw %}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +41,4 @@ jobs:
         run: git push --force "https://x-access-token:${APP_TOKEN}@github.com/ingadhoc/${GITHUB_REPOSITORY#'adhoc-dev/'}.git" HEAD
       - name: PR link
         run: echo 'Create pr by visiting https://github.com/ingadhoc/'${GITHUB_REPOSITORY#'adhoc-dev/'}'/pull/new/'${GITHUB_REF_NAME}
+{% endraw -%}

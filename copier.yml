@@ -18,6 +18,7 @@ _message_after_copy: |
 
     $ git add .
     $ git commit -m "Update from template"
+  {%- if pre_commit %}
 
   - Run pre-commit on all files and fix any issues:
 
@@ -27,7 +28,20 @@ _message_after_copy: |
 
     $ git add .
     $ git commit -m "Fix pre-commit issues"
+  {%- endif %}
+  {%- if is_private %}
 
+  - Set up the adhoc-dev mirror and add the repository to the adhoc-mirror-sync GitHub App.
+  {%- endif %}
+
+
+repo_type:
+  type: str
+  choices:
+    Odoo addons, one branch per Odoo version: odoo
+    One main branch: main
+  default: odoo
+  help: What kind of repository is this?
 
 is_private:
   type: bool
@@ -40,11 +54,20 @@ is_private:
 odoo_version:
   type: float
   choices:
+    - 16.0
+    - 17.0
     - 18.0
     - 19.0
     - 20.0
   default: 19.0
   help: Which Odoo version will this branch target?
+  when: "{{ repo_type == 'odoo' }}"
+
+pre_commit:
+  type: bool
+  default: "{{ repo_type == 'odoo' and odoo_version >= 18 }}"
+  help: Run the template pre-commit hooks in this branch?
+  when: "{{ repo_type == 'odoo' and odoo_version >= 18 }}"
 
 slug:
   type: str
@@ -62,3 +85,10 @@ pre_commit_ignore:
   type: yaml
   default: []
   help: List of paths to ignore in pre-commit hooks
+  when: "{{ pre_commit }}"
+
+gitignore_extra:
+  type: yaml
+  default: []
+  help: Extra .gitignore lines for this repository
+  validator: "{% if gitignore_extra is string or gitignore_extra is mapping or gitignore_extra is not iterable %}Use a list of lines{% endif %}"

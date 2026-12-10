@@ -2,7 +2,30 @@
 
 # Adhoc Addons Repository Template
 
-Template to bootstrap an addons repository.
+Template to bootstrap an addons repository, or any repository with one `main` branch.
+
+## What you get
+
+It depends on the answers:
+
+- `repo_type`: `odoo` (one branch per Odoo version) or `main` (one `main` branch).
+- `odoo_version` (only `odoo`): the Odoo version of this branch.
+- `pre_commit` (only `odoo`, from 18.0 on): run the template pre-commit hooks. By default, yes.
+- `is_private`: the repository is developed in `adhoc-dev` and mirrored to `ingadhoc`.
+- `gitignore_extra`: extra `.gitignore` lines for this repository.
+
+| File | When |
+| --- | --- |
+| `.gitignore`, `cleaner.yml` | Always |
+| `push_to_another_repo.yml` | `is_private` |
+| `README.md` | `repo_type == 'odoo'` |
+| `.pre-commit-config.yaml`, `pyproject.toml`, `pre-commit.yml` | `pre_commit` |
+| `pre-commit-status.yml` | `pre_commit` and not `is_private` |
+| Copilot instructions | `repo_type == 'odoo'`, 18.0 and 19.0 |
+
+Files with other names, like your own workflows, are not touched. Files with the same name are overwritten, so move
+your own `.gitignore` lines to `gitignore_extra` first. If a later answer stops generating a file, `copier update`
+removes it, even if you edited it (for example, `pyproject.toml` when `pre_commit` changes to false).
 
 ## Why?
 
@@ -20,6 +43,7 @@ Using pipx (recommended):
 ```bash
 # Install copier and pre-commit if missing
 pipx install copier
+# Only for branches with pre_commit
 pipx install pre-commit
 pipx ensurepath
 ```
