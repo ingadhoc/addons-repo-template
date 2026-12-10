@@ -21,7 +21,6 @@ It depends on the answers:
 | `README.md` | `repo_type == 'odoo'` |
 | `.pre-commit-config.yaml`, `pyproject.toml`, `pre-commit.yml` | `pre_commit` |
 | `pre-commit-status.yml` | `pre_commit` and not `is_private` |
-| Copilot instructions | `repo_type == 'odoo'`, 18.0 and 19.0 |
 
 Files with other names, like your own workflows, are not touched. Files with the same name are overwritten, so move
 your own `.gitignore` lines to `gitignore_extra` first. If a later answer stops generating a file, `copier update`

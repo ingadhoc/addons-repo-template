@@ -75,10 +75,6 @@ class TestCopier(RenderedTemplateCase):
         self.assertTrue((workflows / "pre-commit-status.yml").is_file())
         self.assertFalse((workflows / "push_to_another_repo.yml").exists())
 
-    def test_copilot_instructions(self):
-        self.assertTrue((self.path / ".github" / "copilot-instructions.md").is_file())
-        self.assertTrue((self.path / ".github" / "instructions").is_dir())
-
 
 class TestCopierPrivate(RenderedTemplateCase):
     is_private = True
@@ -90,14 +86,6 @@ class TestCopierPrivate(RenderedTemplateCase):
         self.assertIn("statuses: write", (workflows / "pre-commit.yml").read_text())
         self.assertFalse((workflows / "pre-commit-status.yml").exists())
         self.assertTrue((workflows / "push_to_another_repo.yml").is_file())
-
-
-class TestCopier20(RenderedTemplateCase):
-    odoo_version = 20.0
-
-    def test_copilot_instructions_not_copied(self):
-        self.assertFalse((self.path / ".github" / "copilot-instructions.md").exists())
-        self.assertFalse((self.path / ".github" / "instructions").exists())
 
 
 class TestCopier16(RenderedTemplateCase):
@@ -115,9 +103,6 @@ class TestCopier16(RenderedTemplateCase):
     def test_odoo_files(self):
         self.assertTrue((self.path / "README.md").is_file())
         self.assertTrue((self.path / ".github" / "workflows" / "cleaner.yml").is_file())
-
-    def test_copilot_instructions_not_copied(self):
-        self.assertFalse((self.path / ".github" / "copilot-instructions.md").exists())
 
 
 class TestCopierMain(RenderedTemplateCase):
