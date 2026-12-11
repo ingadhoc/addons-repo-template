@@ -107,7 +107,7 @@ class TestCopier16(RenderedTemplateCase):
 
 class TestCopierMain(RenderedTemplateCase):
     is_private = True
-    extra_answers = dict(repo_type="main", gitignore_extra=["node_modules/", ".env"])
+    extra_answers = dict(repo_type="main", gitignore_extra=["node_modules/", "!keep.sql"])
 
     test_workflows_are_valid_yaml = TestCopier.test_workflows_are_valid_yaml
 
@@ -128,7 +128,9 @@ class TestCopierMain(RenderedTemplateCase):
     def test_gitignore(self):
         lines = (self.path / ".gitignore").read_text().splitlines()
         self.assertIn("node_modules/", lines)
+        self.assertIn("!keep.sql", lines)
         self.assertIn(".env", lines)
+        self.assertIn(".venv/", lines)
         self.assertIn("__pycache__/", lines)
         self.assertNotIn("lib/", lines)
         self.assertNotIn("*.sql", lines)

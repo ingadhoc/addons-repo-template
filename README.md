@@ -12,7 +12,7 @@ It depends on the answers:
 - `odoo_version` (only `odoo`): the Odoo version of this branch.
 - `pre_commit` (only `odoo`, from 18.0 on): run the template pre-commit hooks. By default, yes.
 - `is_private`: the repository is developed in `adhoc-dev` and mirrored to `ingadhoc`.
-- `gitignore_extra`: extra `.gitignore` lines for this repository.
+- `gitignore_extra`: extra `.gitignore` lines for this repository. Quote a negation (`"!path"`): in YAML, `!` starts a tag.
 
 | File | When |
 | --- | --- |
