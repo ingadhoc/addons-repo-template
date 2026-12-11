@@ -87,6 +87,10 @@ class TestCopierPrivate(RenderedTemplateCase):
         self.assertFalse((workflows / "pre-commit-status.yml").exists())
         self.assertTrue((workflows / "push_to_another_repo.yml").is_file())
 
+    def test_mirror_runs_on_work_branches_only(self):
+        mirror = yaml.safe_load((self.path / ".github" / "workflows" / "push_to_another_repo.yml").read_text())
+        self.assertEqual(mirror[True], {"push": {"branches": "*.0-*"}})
+
 
 class TestCopier16(RenderedTemplateCase):
     odoo_version = 16.0
@@ -123,7 +127,7 @@ class TestCopierMain(RenderedTemplateCase):
     def test_mirror_runs_on_every_branch_but_main(self):
         mirror = yaml.safe_load((self.path / ".github" / "workflows" / "push_to_another_repo.yml").read_text())
         self.assertEqual(mirror[True]["push"]["branches-ignore"], "main")
-        self.assertEqual(mirror[True]["pull_request"]["branches"], "main")
+        self.assertEqual(list(mirror[True]), ["push"])
 
     def test_gitignore(self):
         lines = (self.path / ".gitignore").read_text().splitlines()

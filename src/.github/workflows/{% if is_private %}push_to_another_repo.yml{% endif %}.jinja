@@ -6,12 +6,8 @@ on:
   push:
 {%- if repo_type == 'main' %}
     branches-ignore: main
-  pull_request:
-    branches: main
 {%- else %}
     branches: "*.0-*"
-  pull_request:
-    branches: "*.0"
 {%- endif %}
 {% raw %}
 jobs:
