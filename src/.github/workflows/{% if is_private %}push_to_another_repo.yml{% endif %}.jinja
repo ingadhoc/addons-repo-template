@@ -9,6 +9,9 @@ on:
 {%- else %}
     branches: "*.0-*"
 {%- endif %}
+
+env:
+  TARGET_ORG: {{ org }}
 {% raw %}
 jobs:
   build:
@@ -22,7 +25,7 @@ jobs:
         with:
           client-id: ${{ vars.MIRROR_SYNC_CLIENT_ID }}
           private-key: ${{ secrets.MIRROR_SYNC_PRIVATE_KEY }}
-          owner: ingadhoc
+          owner: ${{ env.TARGET_ORG }}
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
           permission-workflows: write
@@ -31,10 +34,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Push to ingadhoc
+      - name: Push to ${{ env.TARGET_ORG }}
         env:
           APP_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: git push --force "https://x-access-token:${APP_TOKEN}@github.com/ingadhoc/${GITHUB_REPOSITORY#'adhoc-dev/'}.git" HEAD
+        run: git push --force "https://x-access-token:${APP_TOKEN}@github.com/${TARGET_ORG}/${GITHUB_REPOSITORY#'adhoc-dev/'}.git" HEAD
       - name: PR link
-        run: echo 'Create pr by visiting https://github.com/ingadhoc/'${GITHUB_REPOSITORY#'adhoc-dev/'}'/pull/new/'${GITHUB_REF_NAME}
+        run: echo 'Create pr by visiting https://github.com/'${TARGET_ORG}/${GITHUB_REPOSITORY#'adhoc-dev/'}'/pull/new/'${GITHUB_REF_NAME}
 {% endraw -%}

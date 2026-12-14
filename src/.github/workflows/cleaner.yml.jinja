@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   delete-branches:
-    if: github.repository_owner == 'ingadhoc'
+    if: github.repository_owner == '{{ org }}'{% raw %}
     runs-on: ubuntu-latest
     steps:
       # The schedule payload may not carry the repository, so take the name from GITHUB_REPOSITORY.
@@ -97,3 +97,4 @@ jobs:
                 await deleteRef(dev, 'adhoc-dev', pr.head.ref, pr.head.sha);
               }
             }
+{% endraw -%}

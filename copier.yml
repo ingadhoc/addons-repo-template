@@ -43,6 +43,14 @@ repo_type:
   default: odoo
   help: What kind of repository is this?
 
+org:
+  type: str
+  choices:
+    - ingadhoc
+    - plugberry
+  default: ingadhoc
+  help: GitHub organization of the repository
+
 is_private:
   type: bool
   choices:
