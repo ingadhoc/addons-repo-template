@@ -13,7 +13,9 @@ It depends on the answers:
 - `pre_commit` (only `odoo`, from 18.0 on): run the template pre-commit hooks. By default, yes. To keep an
   existing 18.0+ branch without them, set `pre_commit: false` by hand in `.copier-answers.yml`.
 - `pre_commit_ignore` (only with `pre_commit`): paths that the hooks skip, one regex each, like `^module_name/`.
-- `is_private`: the repository is developed in `adhoc-dev` and mirrored to `ingadhoc`.
+- `org`: the GitHub organization of the repository, `ingadhoc` (default) or `plugberry`. An existing branch of
+  another organization needs `org` in `.copier-answers.yml` before `copier update --defaults`, or it takes `ingadhoc`.
+- `is_private`: the repository is developed in `adhoc-dev` and mirrored to `org`.
 - `gitignore_extra`: extra `.gitignore` lines for this repository. Quote a negation (`"!path"`): in YAML, `!` starts a tag.
 
 | File | When |

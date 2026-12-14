@@ -91,6 +91,32 @@ class TestCopierPrivate(RenderedTemplateCase):
         mirror = yaml.safe_load((self.path / ".github" / "workflows" / "push_to_another_repo.yml").read_text())
         self.assertEqual(mirror[True], {"push": {"branches": "*.0-*"}})
 
+    def assert_mirror_pushes_to(self, org):
+        mirror = yaml.safe_load((self.path / ".github" / "workflows" / "push_to_another_repo.yml").read_text())
+        self.assertEqual(mirror["env"]["TARGET_ORG"], org)
+        steps = {step.get("id", step["name"]): step for step in mirror["jobs"]["build"]["steps"]}
+        self.assertEqual(steps["app-token"]["with"]["owner"], "${{ env.TARGET_ORG }}")
+        self.assertIn("@github.com/${TARGET_ORG}/", steps["Push to ${{ env.TARGET_ORG }}"]["run"])
+        self.assertIn("https://github.com/'${TARGET_ORG}/", steps["PR link"]["run"])
+
+    def test_mirror_pushes_to_ingadhoc_by_default(self):
+        self.assert_mirror_pushes_to("ingadhoc")
+
+
+class TestCopierPlugberry(RenderedTemplateCase):
+    is_private = True
+    extra_answers = dict(org="plugberry")
+
+    assert_mirror_pushes_to = TestCopierPrivate.assert_mirror_pushes_to
+
+    def test_mirror_pushes_to_org(self):
+        self.assert_mirror_pushes_to("plugberry")
+
+    def test_readme_badges_use_org(self):
+        badges = (self.path / "README.md").read_text().split("\n# ")[0]
+        self.assertEqual(badges.count("/plugberry/my-project"), 4)
+        self.assertNotIn("ingadhoc", badges)
+
 
 class TestCopier16(RenderedTemplateCase):
     odoo_version = 16.0
