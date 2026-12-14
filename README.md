@@ -20,7 +20,7 @@ It depends on the answers:
 
 | File | When |
 | --- | --- |
-| `.gitignore`, `cleaner.yml` | Always |
+| `.gitignore`, `cleaner.yml` (runs only in `org`) | Always |
 | `push_to_another_repo.yml` | `is_private` |
 | `README.md` | `repo_type == 'odoo'` |
 | `.pre-commit-config.yaml`, `pyproject.toml`, `pre-commit.yml` | `pre_commit` |

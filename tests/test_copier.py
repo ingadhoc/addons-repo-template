@@ -69,6 +69,10 @@ class TestCopier(RenderedTemplateCase):
         self.assertTrue((self.path / ".pre-commit-config.yaml").is_file())
         self.assertTrue((self.path / "pyproject.toml").is_file())
 
+    def test_cleaner_runs_in_org(self):
+        cleaner = yaml.safe_load((self.path / ".github" / "workflows" / "cleaner.yml").read_text())
+        self.assertEqual(cleaner["jobs"]["delete-branches"]["if"], "github.repository_owner == 'ingadhoc'")
+
     def test_public_pre_commit_workflows(self):
         workflows = self.path / ".github" / "workflows"
         self.assertNotIn("statuses: write", (workflows / "pre-commit.yml").read_text())
@@ -111,6 +115,10 @@ class TestCopierPlugberry(RenderedTemplateCase):
 
     def test_mirror_pushes_to_org(self):
         self.assert_mirror_pushes_to("plugberry")
+
+    def test_cleaner_runs_in_org(self):
+        cleaner = yaml.safe_load((self.path / ".github" / "workflows" / "cleaner.yml").read_text())
+        self.assertEqual(cleaner["jobs"]["delete-branches"]["if"], "github.repository_owner == 'plugberry'")
 
     def test_readme_badges_use_org(self):
         badges = (self.path / "README.md").read_text().split("\n# ")[0]
