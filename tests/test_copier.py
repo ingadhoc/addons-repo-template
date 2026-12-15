@@ -158,9 +158,9 @@ class TestCopierMain(RenderedTemplateCase):
             ".github/workflows/push_to_another_repo.yml",
         })
 
-    def test_mirror_runs_on_every_branch_but_main(self):
+    def test_mirror_runs_only_on_branches_with_a_dash(self):
         mirror = yaml.safe_load((self.path / ".github" / "workflows" / "push_to_another_repo.yml").read_text())
-        self.assertEqual(mirror[True]["push"]["branches-ignore"], "main")
+        self.assertEqual(mirror[True]["push"], {"branches": "**-**"})
         self.assertEqual(list(mirror[True]), ["push"])
 
     def test_gitignore(self):

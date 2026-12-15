@@ -5,7 +5,7 @@
 on:
   push:
 {%- if repo_type == 'main' %}
-    branches-ignore: main
+    branches: "**-**"
 {%- else %}
     branches: "*.0-*"
 {%- endif %}
